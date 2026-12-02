@@ -9,10 +9,8 @@ de cálculo (FS = 3 sobre o escoamento, τadm = 0,577·σadm, von Mises, flecha 
 |---|---|
 | **Viga** | Apoios (articulado, rolete, engaste) e forças onde quiser, com sentido (↓ ↑ → ← ou ângulo), distribuídas e momentos. |
 | **Pórtico** | 2 pilares + viga: momentos nas uniões pilar–viga e nas bases, reações, deslocamento no topo. |
-| **Treliça** | Pratt, Howe ou Warren: maior tração e compressão (com flambagem), reações. |
 | **Perfil L** | L invertido (vertical + braço horizontal): **momento na união** e **P·L do braço**, momento na base; base engastada ou pendurado pelo olhal. |
 | **Gancho C** | Garfo + coluna + braço superior com olhal no CG; cantos curvos (viga curva, Winkler-Bach). |
-| **Chapa com furos** | Olhal / chapa com furo para pino: corte do pino, esmagamento, seção líquida e rasgamento. |
 | **Modelagem livre** | Editor estilo Ftool para qualquer estrutura plana e para ajustar à mão os modelos das abas. |
 
 Em cada aba: parâmetros (medidas, apoios, forças), **seção de cada parte** (tubo quadrado, retangular, redondo, chapa,

@@ -1,7 +1,7 @@
 {
   "name": "Estrutura 2D",
   "short_name": "Estrutura 2D",
-  "description": "Análise estática e dimensionamento: viga, pórtico, treliça, perfil L, gancho C e chapa com furos.",
+  "description": "Análise estática e dimensionamento: viga, pórtico, perfil L e gancho C.",
   "lang": "pt-BR",
   "start_url": "./index.html",
   "scope": "./",

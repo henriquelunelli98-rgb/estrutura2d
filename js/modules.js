@@ -1,5 +1,5 @@
 /* Estrutura 2D — abas de trabalho (módulos):
-   Viga · Pórtico · Treliça · Perfil L · Gancho C · Chapa com furos · Modelagem livre.
+   Viga · Pórtico · Perfil L · Gancho C · Modelagem livre.
    Cada aba estrutural gera o modelo a partir de parâmetros (medidas, apoios, forças com sentido, seções por parte)
    e o mostra no editor (estilo Ftool), onde pode ser ajustado à mão. Inclui o "Dimensionar" (perfil mais leve que
    atende) por parte e por barra selecionada. Unidades internas: N, mm, MPa. Critérios: os da planilha (FS 3, ψ 1,2…). */
@@ -327,54 +327,6 @@
       },
     },
 
-    trelica: {
-      title: 'Treliça', desc: 'Treliça plana (Pratt, Howe ou Warren) com barras birrotuladas e cargas nos nós.',
-      groups: [['banzo', 'Banzos (superior e inferior)'], ['diag', 'Diagonais e montantes']],
-      defaults: () => ({ type: 'pratt', L: 8000, H: 1500, n: 4, Pn: 500 * kgf, where: 'top', secs: { banzo: { kind: 'TQ', perfil: 'TQ 80 x 80 x 4,75' }, diag: { kind: 'TQ', perfil: 'TQ 50 x 50 x 3' } }, mat: 'm1' }),
-      build(P) {
-        const m = newModel('Treliça ' + P.type, P);
-        const n = Math.max(2, Math.round(P.n)), dx = P.L / n, tr = { hingeI: true, hingeJ: true };
-        const bot = [], top = [];
-        for (let i = 0; i <= n; i++) bot.push(node(m, i * dx, 0, i === 0 ? SUP.pin : i === n ? SUP.roller : null));
-        const loadNode = (nd) => { nd.loads.fy = (nd.loads.fy || 0) - P.Pn; };
-        if (P.type === 'warren') {
-          for (let i = 0; i < n; i++) top.push(node(m, (i + 0.5) * dx, P.H));
-          for (let i = 0; i < n; i++) { bar(m, bot[i], bot[i + 1], 'banzo', P.mat, tr); bar(m, bot[i], top[i], 'diag', P.mat, tr); bar(m, top[i], bot[i + 1], 'diag', P.mat, tr); }
-          for (let i = 0; i < n - 1; i++) bar(m, top[i], top[i + 1], 'banzo', P.mat, tr);
-          (P.where === 'top' ? top : bot.slice(1, -1)).forEach(loadNode);
-        } else {
-          for (let i = 1; i < n; i++) top.push(node(m, i * dx, P.H));
-          for (let i = 0; i < n; i++) bar(m, bot[i], bot[i + 1], 'banzo', P.mat, tr);
-          for (let i = 0; i < top.length - 1; i++) bar(m, top[i], top[i + 1], 'banzo', P.mat, tr);
-          bar(m, bot[0], top[0], 'banzo', P.mat, tr); bar(m, top[top.length - 1], bot[n], 'banzo', P.mat, tr);
-          for (let i = 0; i < top.length; i++) bar(m, bot[i + 1], top[i], 'diag', P.mat, tr); // montantes
-          const half = n / 2;
-          for (let i = 1; i < n - 1; i++) {
-            const goesUp = P.type === 'pratt' ? i < half : i >= half; // Pratt: diagonais tracionadas; Howe: comprimidas
-            if (goesUp) bar(m, top[i - 1], bot[i + 1], 'diag', P.mat, tr); else bar(m, bot[i], top[i], 'diag', P.mat, tr);
-          }
-          (P.where === 'top' ? top : bot.slice(1, -1)).forEach(loadNode);
-        }
-        return m;
-      },
-      form(P) {
-        return [ui.section('Geometria',
-          h('label', { class: 'field wide2' }, h('span', { class: 'lbl' }, 'Tipo'), ui.select([['pratt', 'Pratt'], ['howe', 'Howe'], ['warren', 'Warren']], P.type, (v) => { P.type = v; rebuild(); })),
-          lenField('Vão L', () => P.L, (v) => { P.L = v; rebuild(); }, { positive: true }), lenField('Altura H', () => P.H, (v) => { P.H = v; rebuild(); }, { positive: true }),
-          ui.field('Nº de painéis', P.n, '', (v) => { P.n = Math.max(2, Math.round(v)); rebuild(); }, { positive: true })),
-          ui.section('Cargas', ui.field('Força em cada nó (↓)', U.force(P.Pn), U.uF, (v) => { P.Pn = U.forceIn(Math.abs(v)); rebuild(); }, { positive: true }),
-            h('label', { class: 'field wide2' }, h('span', { class: 'lbl' }, 'Nós carregados'), ui.select([['top', 'Banzo superior'], ['bot', 'Banzo inferior']], P.where, (v) => { P.where = v; rebuild(); })))];
-      },
-      key(P, m, res) {
-        const t = res.els.reduce((a, e) => (e.max.Nmax > a.max.Nmax ? e : a)), c = res.els.reduce((a, e) => (e.max.Nmin < a.max.Nmin ? e : a));
-        const R = res.nodes.filter((n) => n.hasR[1]);
-        const nLoaded = m.nodes.filter((n) => n.loads.fy).length;
-        return { rows: [['Maior tração', `${fF(t.max.Nmax)} (barra ${t.id})`, true], ['Maior compressão', `${fF(-c.max.Nmin)} (barra ${c.id})`, true],
-          ['Reações verticais', R.map((n) => fF(n.ry)).join(' · ')]],
-          hand: [`Reação de cada apoio (simétrica) = nº de nós carregados × F × ψ / 2 = ${nLoaded} × ${fmt(U.force(P.Pn), 5)} × ${fmt(psiOf(), 3)} / 2 = ${fF((nLoaded * P.Pn * psiOf()) / 2)}`] };
-      },
-    },
-
     perfilL: {
       title: 'Perfil L', desc: 'L invertido: tubo/chapa vertical e braço horizontal em cima. Momento na união e P·L do braço.',
       groups: [['vert', 'Parte vertical'], ['horiz', 'Braço horizontal']],
@@ -552,88 +504,16 @@
     return h('div', null, out);
   };
 
-  /* ================= Chapa com furos ================= */
-  function chapaDefaults() { return { matC: 'm1', matP: 'm4', kg: 1200, t: 15.88, w: 50, e: 18, d: 12, folga: 0, n: 2, nf: 1, fb: 1 }; }
-  function chapaCalc(C) {
-    const mats = FT.defaultMaterials(), FS = 3, tauF = 0.577;
-    const mc = mats.find((x) => x.id === C.matC), mp = mats.find((x) => x.id === C.matP);
-    const sC = mc.fy / FS, tC = sC * tauF, tP = (mp.fy / FS) * tauF;
-    const F = C.kg * U.G * 1.2, dh = C.d + (C.folga || 0);
-    const r = {
-      F, dh, sC, tC, tP,
-      tpin: F / (C.n * Math.PI * C.d * C.d / 4),
-      sb: F / (C.d * C.t),
-      sn: F / ((C.w - C.nf * dh) * C.t),
-      tr: F / (2 * C.t * (C.e - dh / 2)),
-    };
-    r.checks = [
-      ['Corte do pino', 'τ = F / (n·π·d²/4)', r.tpin, tP, 'τadm pino'],
-      ['Esmagamento (pino × chapa)', 'σb = F / (d·t)', r.sb, C.fb * sC, 'fator × σadm chapa'],
-      ['Tração na seção líquida', `σ = F / ((w − ${C.nf}·dfuro)·t)`, r.sn, sC, 'σadm chapa'],
-      ['Rasgamento (borda)', 'τ = F / (2·t·(e − dfuro/2))', r.tr, tC, 'τadm chapa'],
-    ].map(([a, f, v, adm, al]) => ({ a, f, v, adm, al, ratio: v / adm, ok: v <= adm && v > 0 && Number.isFinite(v) }));
-    r.bad = C.w - C.nf * dh <= 0 || C.e <= dh / 2;
-    return r;
-  }
-  function chapaSVG(C) {
-    const W = 360, Hh = 330, sc = Math.min(220 / Math.max(C.w, 1), 160 / Math.max(C.e * 2.4, 1));
-    const cx = W / 2, cy = 110, w = C.w * sc, dh = (C.d + (C.folga || 0)) * sc, e = C.e * sc;
-    const holes = [];
-    const nf = Math.max(1, Math.round(C.nf));
-    for (let i = 0; i < nf; i++) holes.push(cx - w / 2 + (w / (nf + 1)) * (i + 1));
-    return `<svg viewBox="0 0 ${W} ${Hh}" class="chapa-svg">
-      <path d="M${cx - w / 2} ${cy + 150} V${cy} A${w / 2} ${e} 0 0 1 ${cx + w / 2} ${cy} V${cy + 150} Z" fill="#e7f1fc" stroke="#155fa8" stroke-width="2"/>
-      ${holes.map((x) => `<circle cx="${x}" cy="${cy}" r="${dh / 2}" fill="#fff" stroke="#155fa8" stroke-width="2"/>`).join('')}
-      <circle cx="${holes[0]}" cy="${cy}" r="${(C.d * sc) / 2}" fill="#868e96" opacity=".55"/>
-      <path d="M${cx} ${cy - e - 40} V${cy - e - 6}" stroke="#e67700" stroke-width="3" marker-end="url(#ar)"/>
-      <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e67700"/></marker></defs>
-      <text x="${cx + 6}" y="${cy - e - 24}" font-size="12" fill="#e67700">F (pino puxa)</text>
-      <path d="M${cx - w / 2} ${cy + 165} H${cx + w / 2}" stroke="#495057"/><text x="${cx}" y="${cy + 180}" font-size="12" text-anchor="middle">w = ${fmt(C.w, 4)} mm</text>
-      <path d="M${cx + w / 2 + 14} ${cy} V${cy - e}" stroke="#495057"/><text x="${cx + w / 2 + 18}" y="${cy - e / 2}" font-size="12">e = ${fmt(C.e, 4)}</text>
-      <text x="${cx}" y="${cy + 4}" font-size="11" text-anchor="middle" fill="#155fa8">Ø ${fmt(C.d + (C.folga || 0), 4)}</text>
-      <text x="10" y="${Hh - 6}" font-size="11" fill="#5b6680">espessura t = ${fmt(C.t, 4)} mm · ${nf} furo(s) na seção</text></svg>`;
-  }
-  function renderChapa() {
-    const view = $('#chapaView');
-    ST.chapa = Object.assign(chapaDefaults(), ST.chapa || {});
-    const C = ST.chapa, mats = FT.defaultMaterials();
-    const redo = () => { saveST(); renderChapa(); };
-    const f = (lbl, k, unit, o = {}) => ui.field(lbl, C[k], unit, (v) => { C[k] = v; redo(); }, Object.assign({ positive: true }, o));
-    const r = chapaCalc(C);
-    view.innerHTML = '';
-    const form = h('div', { class: 'chapa-form' },
-      h('h2', null, 'Chapa com furos (olhal / ligação por pino)'),
-      h('p', { class: 'note' }, 'Mesmas fórmulas da planilha (Calc Cisalhamento Pino, bloco B). Carga de cálculo F = kg × 9,81 × 1,2 (ψ); σadm = σy/3; τadm = 0,577·σadm.'),
-      h('label', { class: 'field wide2' }, h('span', { class: 'lbl' }, 'Material da chapa'), ui.select(mats.map((x) => [x.id, x.name]), C.matC, (v) => { C.matC = v; redo(); })),
-      h('label', { class: 'field wide2' }, h('span', { class: 'lbl' }, 'Material do pino'), ui.select(mats.map((x) => [x.id, x.name]), C.matP, (v) => { C.matP = v; redo(); })),
-      f('Carga', 'kg', 'kg'), f('t – espessura que apoia no pino', 't', 'mm'), f('w – largura da chapa no furo', 'w', 'mm'),
-      f('e – centro do furo à borda', 'e', 'mm'), f('d – diâmetro do pino', 'd', 'mm'), f('Folga do furo (dfuro = d + folga)', 'folga', 'mm', { positive: false, min: 0 }),
-      f('n – planos de corte do pino', 'n', ''), f('Furos na seção transversal', 'nf', ''), f('Fator de esmagamento (× σadm)', 'fb', ''));
-    const res = h('div', { class: 'chapa-res' },
-      h('div', { class: 'chapa-draw', html: chapaSVG(C) }),
-      h('table', { class: 'grid lim' }, h('tr', null, h('th', null, 'Verificação'), h('th', null, 'Calculado'), h('th', null, 'Admissível'), h('th', null, 'Aprov.'), h('th', null, '')),
-        r.checks.map((c) => h('tr', { class: c.ok ? '' : 'badrow' }, h('td', null, h('b', null, c.a), h('small', null, c.f)), h('td', { class: 'n' }, `${fmt(c.v, 4)} MPa`),
-          h('td', { class: 'n' }, `${fmt(c.adm, 4)} MPa`, h('small', null, c.al)), h('td', { class: 'n ' + (c.ok ? (c.ratio > 0.9 ? 'warn' : 'ok') : 'bad') }, `${fmt(c.ratio * 100, 3)} %`), h('td', { class: c.ok ? 'ok' : 'bad' }, c.ok ? '✔' : '✘')))),
-      h('div', { class: 'summary ' + (r.checks.every((c) => c.ok) && !r.bad ? 'ok' : 'bad') }, h('div', { class: 'big' }, r.checks.every((c) => c.ok) && !r.bad ? '✔ Atende' : '✘ Não atende'),
-        h('div', null, `F = ${fmt(C.kg, 5)} × 9,81 × 1,2 = ${fmt(r.F, 5)} N · dfuro = ${fmt(r.dh, 4)} mm`)),
-      h('div', { class: 'hand' }, `Conta à mão: τpino = ${fmt(r.F, 5)} / (${C.n} × π × ${fmt(C.d, 4)}²/4) = ${fmt(r.tpin, 4)} · σb = ${fmt(r.F, 5)} / (${fmt(C.d, 4)} × ${fmt(C.t, 4)}) = ${fmt(r.sb, 4)} · σlíq = ${fmt(r.F, 5)} / ((${fmt(C.w, 4)} − ${C.nf}×${fmt(r.dh, 4)}) × ${fmt(C.t, 4)}) = ${fmt(r.sn, 4)} · τrasg = ${fmt(r.F, 5)} / (2 × ${fmt(C.t, 4)} × (${fmt(C.e, 4)} − ${fmt(r.dh, 4)}/2)) = ${fmt(r.tr, 4)} MPa`),
-      r.bad ? h('p', { class: 'note bad' }, 'Geometria inválida: a largura líquida ou a borda ficaram ≤ 0.') : null,
-      h('p', { class: 'note' }, 'Fórmulas simplificadas da planilha (sem concentração de tensão). Para olhais críticos, confira também a ASME BTH-1 (ligação por pino).'));
-    view.appendChild(form); view.appendChild(res);
-  }
-  FT.chapaCalc = chapaCalc;
-
   /* ================= navegação entre abas ================= */
-  const NAV = [['viga', 'Viga'], ['portico', 'Pórtico'], ['trelica', 'Treliça'], ['perfilL', 'Perfil L'], ['ganchoC', 'Gancho C'], ['chapa', 'Chapa com furos'], ['livre', 'Modelagem livre']];
+  const NAV = [['viga', 'Viga'], ['portico', 'Pórtico'], ['perfilL', 'Perfil L'], ['ganchoC', 'Gancho C'], ['livre', 'Modelagem livre']];
   function go(id) {
+    if (!MODS[id] && id !== 'livre') id = 'viga'; // abas removidas (treliça, chapa com furos) voltam para a Viga
     ST.cur = id; saveST();
     document.querySelectorAll('#flow [data-mod]').forEach((b) => b.classList.toggle('active', b.dataset.mod === id));
-    const chapa = id === 'chapa';
-    $('#freeView').hidden = chapa; $('#chapaView').hidden = !chapa;
     const modTab = $('.tabs [data-tab="mod"]');
-    if (modTab) { modTab.hidden = id === 'livre' || chapa; modTab.textContent = MODS[id] ? 'Parâmetros' : ''; }
-    $('#flowInfo').textContent = MODS[id] ? MODS[id].desc : chapa ? 'Olhal / chapa com furo para pino' : 'Desenhe qualquer estrutura (estilo Ftool)';
-    if (chapa) { renderChapa(); return; }
+    if (modTab) { modTab.hidden = id === 'livre'; modTab.textContent = MODS[id] ? 'Parâmetros' : ''; }
+    $('#flowInfo').textContent = MODS[id] ? MODS[id].desc : 'Desenhe qualquer estrutura (estilo Ftool)';
+
     ui.resize && ui.resize();
     if (MODS[id]) { rebuild(true); ui.setMode('M'); }
     else { if (S.tab === 'mod') S.tab = 'props'; ui.renderPanel(); }

@@ -1497,10 +1497,8 @@ ${(() => { const rows = []; m.bars.forEach((b) => { b.dists.forEach((d) => rows.
         T(['Aba', 'Para que serve'], [
           ['Viga', 'Viga reta com apoios (articulado, rolete, engaste) e forças onde quiser, com sentido (↓ ↑ → ← ou ângulo), distribuídas e momentos.'],
           ['Pórtico', '2 pilares e viga superior: momentos nos nós (uniões pilar–viga) e nas bases, reações e deslocamento no topo.'],
-          ['Treliça', 'Pratt, Howe ou Warren com barras birrotuladas: maior tração, maior compressão (com flambagem) e reações.'],
           ['Perfil L', 'L invertido (vertical + braço horizontal): MOMENTO NA UNIÃO e P·L do braço, momento na base; base engastada ou pendurado pelo olhal.'],
           ['Gancho C', 'Garfo + coluna + braço superior com olhal: momentos, cantos curvos (viga curva), seções por parte.'],
-          ['Chapa com furos', 'Olhal / chapa com furo para pino: corte do pino, esmagamento, seção líquida e rasgamento (Calc Cisalhamento Pino).'],
           ['Modelagem livre', 'Desenhar qualquer estrutura plana (estilo Ftool) e ajustar à mão os modelos das outras abas.']])),
       sec('Como trabalhar em uma aba',
         T(['Passo', 'O que fazer'], [

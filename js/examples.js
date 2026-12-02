@@ -54,24 +54,6 @@
         return m;
       },
     },
-    trelica: {
-      title: 'Treliça Pratt (barras birrotuladas)',
-      make() {
-        const m = base('Treliça Pratt');
-        m.defaults.sec = 's3';
-        m.settings.grid = 1000;
-        const tr = { hingeI: true, hingeJ: true };
-        const bot = [], top = [];
-        for (let i = 0; i <= 4; i++) bot.push(node(m, i * 2000, 0, i === 0 ? PIN : i === 4 ? ROL : {}, i > 0 && i < 4 ? { fy: -20000 } : {}));
-        for (let i = 1; i <= 3; i++) top.push(node(m, i * 2000, 2000));
-        for (let i = 0; i < 4; i++) bar(m, bot[i], bot[i + 1], tr);
-        for (let i = 0; i < 2; i++) bar(m, top[i], top[i + 1], tr);
-        bar(m, bot[0], top[0], tr); bar(m, top[2], bot[4], tr);
-        for (let i = 0; i < 3; i++) bar(m, bot[i + 1], top[i], tr);
-        bar(m, top[0], bot[2], tr); bar(m, bot[2], top[2], tr);
-        return m;
-      },
-    },
     travessao: {
       title: 'Travessão de içamento com eslingas (kgf, mm)',
       make() {

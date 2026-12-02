@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estrutura 2D — vigas, pórticos, treliças, perfil L, gancho C e chapas</title>
+<meta name="theme-color" content="#1c7ed6">
+<meta name="description" content="Análise estática e dimensionamento de vigas, pórticos, treliças, perfil L, gancho C e chapas com furos (critérios da planilha DESENVOLVIMENTO).">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Estrutura 2D">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 28 28" width="26" height="26"><path d="M3 23h22M6 23V9l8-5 8 5v14M6 9h16M6 9l16 14M22 9L6 23" fill="none" stroke="#1c7ed6" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    <div><b>Estrutura 2D</b><span>análise estática e dimensionamento</span></div>
+  </div>
+  <div class="grp">
+    <button id="btnNew" title="Novo modelo">Novo</button>
+    <button id="btnOpen" title="Abrir modelo (Ctrl+O)">Abrir</button>
+    <button id="btnSave" title="Salvar modelo (Ctrl+S)">Salvar</button>
+    <div class="menu-wrap">
+      <button id="btnEx">Exemplos ▾</button>
+      <div id="exMenu" class="menu" hidden></div>
+    </div>
+    <button id="btnCalcs" title="Calculadoras da planilha: seções, viga, pino, parafuso, forças, flambagem, torque">Calculadoras</button>
+    <button id="btnHelp" title="O que cada área, campo e calculadora faz">Ajuda</button>
+    <button id="btnReport" class="primary" title="Memorial de cálculo para imprimir ou salvar em PDF">Memorial / PDF</button>
+  </div>
+  <div class="grp">
+    <button id="btnUndo" title="Desfazer (Ctrl+Z)">↶</button>
+    <button id="btnRedo" title="Refazer (Ctrl+Y)">↷</button>
+  </div>
+  <div class="grp units">
+    <label>Comprimento <select id="uL"><option value="m">m</option><option value="cm">cm</option><option value="mm">mm</option></select></label>
+    <label>Força <select id="uF"><option value="kN">kN</option><option value="N">N</option><option value="kgf">kgf</option><option value="tf">tf</option></select></label>
+  </div>
+</header>
+
+<nav class="flow" id="flow"></nav>
+
+<section id="chapaView" class="chapa-view" hidden></section>
+
+<main id="freeView">
+  <nav class="tools">
+    <button data-tool="select" title="Selecionar e editar (V)">
+      <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z" fill="currentColor"/></svg><span>Selecionar</span><kbd>V</kbd></button>
+    <button data-tool="bar" title="Desenhar barras (B)">
+      <svg viewBox="0 0 24 24"><path d="M4 19L20 5" stroke="currentColor" stroke-width="2.6"/><rect x="2" y="17" width="4" height="4" fill="currentColor"/><rect x="18" y="3" width="4" height="4" fill="currentColor"/></svg><span>Barra</span><kbd>B</kbd></button>
+    <button data-tool="node" title="Inserir nó / dividir barra (N)">
+      <svg viewBox="0 0 24 24"><path d="M2 12h20" stroke="currentColor" stroke-width="2"/><rect x="8" y="8" width="8" height="8" fill="currentColor"/></svg><span>Nó</span><kbd>N</kbd></button>
+    <button data-tool="probe" title="Sonda: clique numa barra (nos modos de resultado) para fixar os valores daquele ponto (P)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="17" r="3" fill="currentColor"/><path d="M9 15l9-9M14 4h6v6"/></svg><span>Sonda</span><kbd>P</kbd></button>
+    <div class="sep"></div>
+    <button id="btnFit" title="Enquadrar tudo (F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg><span>Enquadrar</span><kbd>F</kbd></button>
+  </nav>
+
+  <section class="stage">
+    <div class="modes">
+      <div class="seg">
+        <button data-mode="model" title="1">Modelo</button>
+        <button data-mode="deform" title="2">Deformada</button>
+        <button data-mode="N" title="3">Normal N</button>
+        <button data-mode="V" title="4">Cortante V</button>
+        <button data-mode="M" title="5">Momento M</button>
+        <button data-mode="util" title="6">Verificação σ</button>
+        <button data-mode="buckle" title="7">Flambagem</button>
+      </div>
+      <div id="defScaleBox" class="defscale" hidden>
+        <span>Escala</span><input id="defScale" type="range" min="-1" max="1.5" step="0.05" value="0"><span id="defScaleVal">×1</span>
+      </div>
+      <div class="chips">
+        <button data-opt="values">Valores</button>
+        <button data-opt="reactions">Reações</button>
+        <button data-opt="loads">Cargas</button>
+        <button data-opt="ids">Numeração</button>
+      <button data-opt="lengths" title="Mostra o comprimento de cada barra no modo Modelo">Comprimentos</button>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="cv"></canvas>
+      <div id="banner" class="banner" hidden></div>
+      <div id="tip" class="tip" hidden></div>
+      <div id="toast" class="toast"></div>
+    </div>
+    <footer class="statusbar">
+      <span id="coord" class="coord">X 0  Y 0</span>
+      <input id="cmd" type="text" placeholder="Coordenadas: x y   ·   @dx dy (relativo)   ·   @L<ângulo   — Enter" autocomplete="off">
+      <span id="hint" class="hint"></span>
+      <span id="status" class="pill">—</span>
+    </footer>
+  </section>
+
+  <aside class="panel">
+    <div class="tabs">
+      <button data-tab="mod">Parâmetros</button>
+      <button data-tab="props">Propriedades</button>
+      <button data-tab="lib">Seções e materiais</button>
+      <button data-tab="crit">Critérios</button>
+      <button data-tab="res">Resultados</button>
+    </div>
+    <div id="panelBody" class="panel-body"></div>
+  </aside>
+</main>
+<input id="fileIn" type="file" accept=".json,.e2d.json,application/json" hidden>
+
+<script src="js/core.js"></script>
+<script src="js/perfis.js"></script>
+<script src="js/buckling.js"></script>
+<script src="js/solver.js"></script>
+<script src="js/calcs.js"></script>
+<script src="js/render.js"></script>
+<script src="js/examples.js"></script>
+<script src="js/wizcore.js"></script>
+<script src="js/app.js"></script>
+<script src="js/modules.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>

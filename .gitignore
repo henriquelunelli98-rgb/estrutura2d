@@ -1,0 +1,7 @@
+# fora do repositório público
+backup/
+dist/
+docs/
+.claude/
+guia-*.md
+*.e2d.json
